@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraResume | AI-Powered Resume Analyzer & ATS Optimizer</title>
+  <meta name="description" content="Optimize your resume for applicant tracking systems (ATS) using advanced Google Gemini AI models. Get real-time scores, keyword gap analysis, and tailored interview preparation.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="sparkles"></i>
+        </div>
+        <span class="brand-name">AuraResume</span>
+      </div>
+
+      <ul class="nav-links">
+        <li class="nav-item">
+          <button class="nav-btn active" id="nav-dashboard" disabled>
+            <i data-lucide="layout-dashboard"></i>
+            <span>Dashboard</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" id="nav-matcher" disabled>
+            <i data-lucide="file-check"></i>
+            <span>Job Matcher</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" id="nav-chat" disabled>
+            <i data-lucide="message-square-code"></i>
+            <span>AI Coach Chat</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" id="nav-interview" disabled>
+            <i data-lucide="award"></i>
+            <span>Interview Prep</span>
+          </button>
+        </li>
+      </ul>
+
+      <!-- Settings trigger in Sidebar -->
+      <div class="nav-item" style="margin-top: 1rem; margin-bottom: 1rem;">
+        <button class="nav-btn" id="nav-settings-btn">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+
+      <!-- User Profile Widget (Vennila G) -->
+      <div class="user-widget">
+        <div class="avatar">VG</div>
+        <div class="user-info">
+          <span class="user-name">Vennila G</span>
+          <span class="user-role">MCA Student</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      
+      <!-- Top Header -->
+      <header class="main-header">
+        <div class="header-title-container">
+          <h1 id="view-title">Welcome to AuraResume</h1>
+          <p id="view-subtitle">Get started by uploading your resume or trying the interactive demo.</p>
+        </div>
+        <div class="header-actions">
+          <!-- Connection Status Badge -->
+          <div class="mode-badge demo" id="status-badge" style="cursor: pointer;">
+            <span class="pulse-indicator demo" id="status-dot"></span>
+            <span id="status-text">Demo Mode</span>
+          </div>
+          <button class="btn-secondary" id="reset-resume-btn" style="display: none;">
+            <i data-lucide="refresh-cw"></i>
+            <span>Reset Resume</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- View Containers -->
+      <div id="app-view-body">
+        
+        <!-- 1. LANDING & UPLOAD VIEW -->
+        <section class="landing-view view-container" id="view-landing">
+          <div class="hero-section">
+            <h2>Transform Your Resume with Gemini AI Intelligence</h2>
+            <p>Scan your resume against ATS algorithms, identify crucial skill gaps, chat with an AI Career Coach, and generate personalized interview mock questions.</p>
+          </div>
+
+          <!-- Upload Drop Zone -->
+          <div class="upload-zone" id="drop-zone">
+            <input type="file" id="file-input" style="display: none;">
+            <div class="upload-icon">
+              <i data-lucide="cloud-upload" style="width: 40px; height: 40px;"></i>
+            </div>
+            <div class="upload-text">
+              <h3>Upload your resume</h3>
+              <p>Drag and drop a <strong>.txt</strong> file here, or click to browse</p>
+            </div>
+          </div>
+
+          <div class="demo-trigger-container">
+            <span class="divider-text">Or start instantly</span>
+            <button class="btn-primary" id="demo-load-btn">
+              <i data-lucide="play-circle"></i>
+              <span>Launch Demo with Vennila's Resume</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. LOADING VIEW -->
+        <section class="loading-view view-container" id="view-loading" style="display: none;">
+          <div class="spinner"></div>
+          <div class="loading-text" id="loading-message">Analyzing resume layout and content...</div>
+        </section>
+
+        <!-- 3. DASHBOARD VIEW -->
+        <section class="view-container" id="view-dashboard" style="display: none;">
+          <div class="dashboard-grid">
+            
+            <!-- Left Grid: ATS Score Gauge & General Info -->
+            <div class="card metrics-summary-card">
+              <h3 class="preview-section-title" style="align-self: flex-start;">ATS Compatibility</h3>
+              
+              <!-- Circular Score Gauge -->
+              <div class="gauge-container">
+                <svg class="gauge-svg">
+                  <defs>
+                    <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="var(--primary)" />
+                      <stop offset="100%" stop-color="var(--secondary)" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="gauge-bg" cx="100" cy="100" r="90" />
+                  <circle class="gauge-progress" id="dashboard-gauge-circle" cx="100" cy="100" r="90" />
+                </svg>
+                <div class="gauge-text">
+                  <span class="gauge-score" id="dashboard-score-val">0</span>
+                  <span class="gauge-label">ATS Score</span>
+                </div>
+              </div>
+
+              <!-- Match Rate Bar -->
+              <div class="match-bar-container">
+                <span class="match-bar-label">Keyword Match Rate</span>
+                <span class="match-bar-value" id="dashboard-match-val">0%</span>
+              </div>
+
+              <!-- Metric Rows breakdown -->
+              <div class="metrics-breakdown">
+                <div class="metric-row">
+                  <div class="metric-icon-box" id="metric-icon-format">
+                    <i data-lucide="layout-template"></i>
+                  </div>
+                  <div class="metric-info">
+                    <div class="metric-title" id="metric-title-format">Formatting Structure</div>
+                    <div class="metric-desc" id="metric-desc-format">Reading outline layout & format</div>
+                  </div>
+                  <div class="metric-score-pill" id="metric-score-format">0</div>
+                </div>
+
+                <div class="metric-row">
+                  <div class="metric-icon-box" id="metric-icon-keywords">
+                    <i data-lucide="key-round"></i>
+                  </div>
+                  <div class="metric-info">
+                    <div class="metric-title" id="metric-title-keywords">Keywords Relevance</div>
+                    <div class="metric-desc" id="metric-desc-keywords">Match frequency of domain skills</div>
+                  </div>
+                  <div class="metric-score-pill" id="metric-score-keywords">0</div>
+                </div>
+
+                <div class="metric-row">
+                  <div class="metric-icon-box" id="metric-icon-exp">
+                    <i data-lucide="briefcase"></i>
+                  </div>
+                  <div class="metric-info">
+                    <div class="metric-title" id="metric-title-exp">Work Impact</div>
+                    <div class="metric-desc" id="metric-desc-exp">Quality of bullets & descriptors</div>
+                  </div>
+                  <div class="metric-score-pill" id="metric-score-exp">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Grid: Detailed Strengths & recommendations Tabs -->
+            <div class="card tabs-container">
+              <div class="tabs-header">
+                <button class="tab-link active" data-tab="tab-strengths">Key Strengths</button>
+                <button class="tab-link" data-tab="tab-weaknesses">Critical Gaps</button>
+                <button class="tab-link" data-tab="tab-recommendations">AI Recommendations</button>
+                <button class="tab-link" data-tab="tab-preview">Resume Detail</button>
+              </div>
+
+              <!-- Strengths Tab -->
+              <div class="tab-content active" id="tab-strengths">
+                <!-- Bullets will be dynamically populated -->
+              </div>
+
+              <!-- Weaknesses Tab -->
+              <div class="tab-content" id="tab-weaknesses">
+                <!-- Bullets will be dynamically populated -->
+              </div>
+
+              <!-- Recommendations Tab -->
+              <div class="tab-content" id="tab-recommendations">
+                <!-- Bullets will be dynamically populated -->
+              </div>
+
+              <!-- Resume Detail / Preview Tab -->
+              <div class="tab-content resume-preview-panel" id="tab-preview">
+                <div class="preview-header">
+                  <div class="preview-name" id="preview-resume-name">Vennila G</div>
+                  <div class="preview-contact" id="preview-resume-contact">
+                    <!-- contact elements -->
+                  </div>
+                </div>
+                <div class="preview-section">
+                  <div class="preview-section-title">Summary</div>
+                  <p class="preview-summary" id="preview-resume-summary"></p>
+                </div>
+                <div class="preview-section" id="preview-resume-experience-section">
+                  <div class="preview-section-title">Work Experience</div>
+                  <div id="preview-resume-experience-list"></div>
+                </div>
+                <div class="preview-section" id="preview-resume-education-section">
+                  <div class="preview-section-title">Education</div>
+                  <div id="preview-resume-education-list"></div>
+                </div>
+                <div class="preview-section">
+                  <div class="preview-section-title">Technical Skills</div>
+                  <div class="skill-tags-group" id="preview-resume-skills-list"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. JOB MATCHER VIEW -->
+        <section class="view-container" id="view-matcher" style="display: none;">
+          <div class="matcher-layout">
+            
+            <!-- Left Column: Inputs -->
+            <div class="card input-column">
+              <h3 class="preview-section-title">Job Alignment Target</h3>
+              
+              <div class="form-group">
+                <label for="match-job-title">Target Job Title</label>
+                <input type="text" class="form-input" id="match-job-title" placeholder="e.g. Python Software Developer, AI Intern">
+              </div>
+
+              <div class="form-group">
+                <label for="match-job-desc">Job Description / Requirements</label>
+                <textarea class="form-input" id="match-job-desc" placeholder="Paste the full job requirements, skills, or description here..."></textarea>
+              </div>
+
+              <button class="btn-primary" id="match-run-btn" style="width: 100%; justify-content: center;">
+                <i data-lucide="gauge"></i>
+                <span>Analyze Job Alignment</span>
+              </button>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="card matcher-result-card" id="matcher-results" style="display: none;">
+              <div class="matcher-header-score">
+                <div class="match-percentage-badge">
+                  <span class="match-percentage-num" id="match-score-badge-val">0%</span>
+                  <span class="match-percentage-lbl">Match</span>
+                </div>
+                <div class="matcher-titles">
+                  <h3 id="match-result-role-title">Target Role</h3>
+                  <p id="match-result-time">ATS scoring based on context mismatch analysis</p>
+                </div>
+              </div>
+
+              <div class="feedback-text" id="match-feedback-text">
+                Submit a job description to extract skill matches and gaps.
+              </div>
+
+              <div class="skill-list-blocks">
+                <div class="skill-list-box">
+                  <div class="skill-list-title matched">
+                    <i data-lucide="check-circle-2"></i>
+                    <span>Matching Skills</span>
+                  </div>
+                  <div class="skill-tags-group" id="match-skills-matched">
+                    <!-- Matched skills tags -->
+                  </div>
+                </div>
+
+                <div class="skill-list-box">
+                  <div class="skill-list-title missing">
+                    <i data-lucide="alert-triangle"></i>
+                    <span>Identified Gaps</span>
+                  </div>
+                  <div class="skill-tags-group" id="match-skills-missing">
+                    <!-- Missing skills tags -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Results placeholder -->
+            <div class="card" id="matcher-placeholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 350px; color: var(--color-text-muted);">
+              <i data-lucide="file-search-2" style="width: 48px; height: 48px; margin-bottom: 1rem;"></i>
+              <p>Paste a job description on the left to start the analysis.</p>
+            </div>
+            
+          </div>
+        </section>
+
+        <!-- 5. CHAT VIEW -->
+        <section class="view-container" id="view-chat" style="display: none;">
+          <div class="card chat-layout">
+            <!-- Messages Box -->
+            <div class="chat-box" id="chat-messages-container">
+              <div class="chat-bubble ai">
+                Hello! I am your AI Career Coach. I've reviewed your resume. 
+                Ask me anything about it—such as how to reword a project bullet, what certifications would help you, or how to align your experience for a specific job!
+              </div>
+            </div>
+
+            <!-- Input bar -->
+            <div class="chat-input-bar">
+              <input type="text" class="chat-field" id="chat-user-input" placeholder="Ask your AI Career Coach about your resume...">
+              <button class="btn-primary" id="chat-send-btn" style="padding: 0.75rem 1.25rem;">
+                <i data-lucide="send"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. INTERVIEW PREP VIEW -->
+        <section class="view-container" id="view-interview" style="display: none;">
+          <div class="card" style="margin-bottom: 2rem;">
+            <h3 class="preview-section-title" style="margin-bottom: 0.5rem;">Custom Interview Generator</h3>
+            <p style="color: var(--color-text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+              Generate 4 personalized interview questions with response feedback customized for your background.
+            </p>
+            <div style="display: flex; gap: 1rem; max-width: 500px;">
+              <input type="text" class="form-input" id="interview-role-input" placeholder="e.g. Python Developer, AI Intern" style="flex-grow: 1;">
+              <button class="btn-primary" id="interview-generate-btn">
+                <span>Generate Questions</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="interview-layout" id="interview-questions-list">
+            <!-- QnA Cards will be rendered here dynamically -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- SETTINGS MODAL OVERLAY -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="card modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">System Settings</h3>
+        <button class="close-btn" id="settings-close-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label for="settings-api-key">Google Gemini API Key</label>
+        <input type="password" class="form-input" id="settings-api-key" placeholder="AIzaSy...">
+        <p class="api-desc">
+          Get a free API Key from the <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a>.
+          Your key is saved locally in your browser and never leaves your machine.
+        </p>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-light); padding-top: 1.5rem; margin-top: 1.5rem;">
+        <button class="btn-secondary" id="settings-clear-key-btn">Clear Key</button>
+        <button class="btn-primary" id="settings-save-btn">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App logic bundle -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
